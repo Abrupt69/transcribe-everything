@@ -2,16 +2,16 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>TranscribeEverything</RootNamespace>
     <AssemblyName>TranscribeEverything</AssemblyName>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Product>Transcribe Everything</Product>
     <AssemblyTitle>Transcribe Everything</AssemblyTitle>
-    <Description>Met par écrit ce qui se dit dans une vidéo, un vocal ou une réunion, sans Internet</Description>
+    <Description>Met par écrit ce qui se dit dans une vidéo, un vocal ou une réunion, et le texte des images et des PDF scannés, sans Internet</Description>
     <Authors>Dorian BOYER</Authors>
     <Copyright>© Dorian BOYER</Copyright>
     <ApplicationIcon>icone.ico</ApplicationIcon>

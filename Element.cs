@@ -31,7 +31,7 @@ public sealed class Element : INotifyPropertyChanged
     {
         Chemin = chemin;
         Nom = Path.GetFileName(chemin);
-        Type = Transcription.Genre(chemin) ?? "";
+        Type = Transcription.Genre(chemin) ?? Scan.Genre(chemin) ?? "";
         try
         {
             _info = Lisible(new FileInfo(chemin).Length);

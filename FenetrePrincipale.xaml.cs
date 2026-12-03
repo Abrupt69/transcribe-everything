@@ -126,7 +126,7 @@ public partial class FenetrePrincipale : Window
                 try
                 {
                     var contenu = Directory.EnumerateFiles(chemin, "*", new EnumerationOptions { RecurseSubdirectories = true, IgnoreInaccessible = true })
-                        .Where(f => Transcription.Genre(f) is not null)
+                        .Where(Lisible)
                         .OrderBy(f => f, StringComparer.OrdinalIgnoreCase)
                         .ToList();
                     foreach (var fichier in contenu) AjouterUnFichier(fichier);
@@ -138,14 +138,17 @@ public partial class FenetrePrincipale : Window
             }
             else if (File.Exists(chemin))
             {
-                if (Transcription.Genre(chemin) is null) ignores++;
+                if (!Lisible(chemin)) ignores++;
                 else AjouterUnFichier(chemin);
             }
         }
         if (ignores > 0 && _arret is null)
-            TexteEtat.Text = ignores == 1 ? "1 fichier laissé de côté : ce n'est ni une vidéo ni un son"
-                                          : $"{ignores} fichiers laissés de côté : ce ne sont ni des vidéos ni des sons";
+            TexteEtat.Text = ignores == 1 ? "1 fichier laissé de côté : ni vidéo, ni son, ni image, ni PDF"
+                                          : $"{ignores} fichiers laissés de côté : ni vidéos, ni sons, ni images, ni PDF";
     }
+
+    /// <summary>Ce que l'appli sait mettre par écrit : la parole d'une vidéo ou d'un son, le texte d'une image ou d'un PDF.</summary>
+    private static bool Lisible(string chemin) => Transcription.Genre(chemin) is not null || Scan.EstUnScan(chemin);
 
     private void AjouterUnFichier(string chemin)
     {
@@ -157,9 +160,11 @@ public partial class FenetrePrincipale : Window
     {
         var dialogue = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Choisir des vidéos ou des sons à mettre par écrit",
+            Title = "Choisir des vidéos, des sons, des images ou des PDF à mettre par écrit",
             Multiselect = true,
-            Filter = "Vidéos et sons|*.mp4;*.mkv;*.webm;*.mov;*.avi;*.wmv;*.m4v;*.mpg;*.mpeg;*.ts;*.mts;*.3gp;*.flv;*.mp3;*.wav;*.m4a;*.aac;*.ogg;*.oga;*.opus;*.flac;*.wma;*.aiff;*.aif;*.amr;*.mka;*.weba;*.caf|Tous les fichiers|*.*",
+            Filter = "Vidéos, sons, images et PDF|*.mp4;*.mkv;*.webm;*.mov;*.avi;*.wmv;*.m4v;*.mpg;*.mpeg;*.ts;*.mts;*.3gp;*.flv;*.mp3;*.wav;*.m4a;*.aac;*.ogg;*.oga;*.opus;*.flac;*.wma;*.aiff;*.aif;*.amr;*.mka;*.weba;*.caf;*.jpg;*.jpeg;*.jfif;*.png;*.bmp;*.gif;*.tif;*.tiff;*.webp;*.heic;*.heif;*.pdf"
+                   + "|Vidéos et sons|*.mp4;*.mkv;*.webm;*.mov;*.avi;*.wmv;*.m4v;*.mpg;*.mpeg;*.ts;*.mts;*.3gp;*.flv;*.mp3;*.wav;*.m4a;*.aac;*.ogg;*.oga;*.opus;*.flac;*.wma;*.aiff;*.aif;*.amr;*.mka;*.weba;*.caf"
+                   + "|Images et PDF (Scan)|*.jpg;*.jpeg;*.jfif;*.png;*.bmp;*.gif;*.tif;*.tiff;*.webp;*.heic;*.heif;*.pdf|Tous les fichiers|*.*",
         };
         if (dialogue.ShowDialog(this) == true) Ajouter(dialogue.FileNames);
     }
@@ -266,7 +271,7 @@ public partial class FenetrePrincipale : Window
         try
         {
             var modele = Transcription.ModeleDe(precision);
-            if (!Outils.ModelePresent(modele))
+            if (aFaire.Any(v => !Scan.EstUnScan(v.Chemin)) && !Outils.ModelePresent(modele))
             {
                 // Le modèle très précis, demandé pour la première fois : il se télécharge une fois pour toutes.
                 if (!await TelechargerLeModele(modele, arret.Token)) return;
@@ -281,6 +286,42 @@ public partial class FenetrePrincipale : Window
                 var chrono = Stopwatch.StartNew();
                 try
                 {
+                    if (Scan.EstUnScan(element.Chemin))
+                    {
+                        // Scan : le texte écrit dans l'image ou le PDF, lu par Windows. Toujours en texte simple (.txt).
+                        element.Marquer("lecture du texte", Teintes.Signal);
+                        TexteEtat.Text = aFaire.Count > 1 ? $"{rang + 1} / {aFaire.Count} · {element.Nom} · lecture du texte" : $"{element.Nom} · lecture du texte";
+                        Ecrire($"{element.Nom}");
+                        var rs = rang;
+                        Avancer(element, rs, aFaire.Count, 0);
+                        var lu = await Scan.Lire(element.Chemin, langue.Code,
+                            part => Dispatcher.InvokeAsync(() => { if (ReferenceEquals(_courant, element)) Avancer(element, rs, aFaire.Count, part); }),
+                            arret.Token);
+                        if (lu.Pages > 1) element.Info = $"{lu.Pages} pages";
+                        Ecrire($"  lu en {lu.Langue}");
+                        if (lu.Texte.Length == 0)
+                        {
+                            element.Fait = true;
+                            element.Marquer("aucun texte", Teintes.Douce);
+                            Ecrire("  aucun texte trouvé, rien n'est écrit");
+                            muets++;
+                            continue;
+                        }
+                        LigneTexte.Visibility = Visibility.Visible;
+                        Lecture.AppendText((aFaire.Count > 1 ? (Lecture.Text.Length > 0 ? "\r\n\r\n" : "") + $"— {element.Nom} —\r\n\r\n" : "") + lu.Texte);
+                        var sortieScan = Transcription.CheminDeSortie(element.Chemin, Format.Texte);
+                        await File.WriteAllTextAsync(sortieScan, lu.Texte + "\r\n", new UTF8Encoding(false), CancellationToken.None);
+                        element.Sortie = sortieScan;
+                        element.Fait = true;
+                        element.Marquer("terminé", Teintes.Reussite);
+                        _dernierFichier = sortieScan;
+                        faits++;
+                        var pages = lu.Pages > 1 ? $"{lu.Pages} pages lues" : "lu";
+                        TexteResultat.Text = $"{Path.GetFileName(sortieScan)} · {pages} en {Transcription.Duree(chrono.Elapsed)}";
+                        Ecrire($"  écrit : {sortieScan} ({pages} en {Transcription.Duree(chrono.Elapsed)})");
+                        continue;
+                    }
+
                     element.Marquer("lecture du son", Teintes.Signal);
                     TexteEtat.Text = aFaire.Count > 1 ? $"{rang + 1} / {aFaire.Count} · {element.Nom} · lecture du son" : $"{element.Nom} · lecture du son";
                     Barre.IsIndeterminate = true;
@@ -335,7 +376,7 @@ public partial class FenetrePrincipale : Window
                     Ecrire("  " + echec.Message);
                     rates++;
                 }
-                catch (Exception erreur) when (erreur is IOException or UnauthorizedAccessException)
+                catch (Exception erreur) when (erreur is IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
                 {
                     element.Marquer("échec", Teintes.Alerte);
                     Ecrire("  " + erreur.Message);
@@ -372,7 +413,7 @@ public partial class FenetrePrincipale : Window
 
         TexteEtat.Text = arrete ? "Arrêté"
             : rates > 0 ? $"Terminé, {rates} en échec"
-            : muets > 0 && faits == 0 ? "Terminé : aucune parole entendue"
+            : muets > 0 && faits == 0 ? "Terminé : rien à mettre par écrit (aucune parole, aucun texte)"
             : faits > 1 ? $"Terminé : {faits} textes écrits, chacun à côté de son fichier"
             : "Terminé";
         if (faits > 0) BoutonMontrer.Visibility = Visibility.Visible;

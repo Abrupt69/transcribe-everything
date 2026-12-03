@@ -1,7 +1,8 @@
 # Transcribe Everything
 
 Le petit frère de Download, Compress, Convert et Clean Everything : **on glisse une vidéo, un vocal ou l'enregistrement
-d'une réunion, et ce qui s'y dit arrive par écrit**, en texte ou en sous-titres.
+d'une réunion, et ce qui s'y dit arrive par écrit**, en texte ou en sous-titres. Et avec **Scan**, la même chose
+pour ce qui est écrit : une photo d'affiche, une capture d'écran ou un PDF scanné donnent leur texte.
 Tout se passe sur le PC : rien ne part sur Internet, pas de compte, pas d'abonnement, pas de limite de durée.
 Un seul `.exe` (Windows 10 et 11), sans installation : .NET, ffmpeg, whisper.cpp et le modèle de reconnaissance
 voyagent dedans.
@@ -37,6 +38,20 @@ Le mode Très précis vaut la peine pour les noms propres, les accents, le bruit
 parole. À l'essai du 03/12/2026, sur la même phrase, le rapide a entendu « le chat adore sur le canapé » et le très
 précis « le chat dort sur le canapé ».
 
+### Scan : le texte des images et des PDF
+
+![Scan d'une affiche et d'une facture en PDF](captures/scan.png)
+
+On glisse dans la même liste des **photos** (JPEG, PNG, HEIC, WebP…), des **captures d'écran** ou des **PDF scannés** :
+ils y apparaissent marqués IMAGE ou PDF, et **Transcrire** écrit leur texte à côté, en `.txt` (`Facture.pdf` donne
+`Facture.txt`). Un PDF de plusieurs pages est lu page par page, chaque page annoncée (« — Page 2 — »). Les
+paragraphes de la page sont gardés. Une photo de téléphone prise de travers est remise droite, une petite capture
+d'écran est agrandie avant d'être lue. Le format choisi ne compte pas pour un scan : c'est toujours du texte simple.
+
+La lecture est celle de Windows, sur ce PC, en une seconde environ par page. Elle lit le texte imprimé ou affiché ;
+l'écriture à la main passe mal. La **langue** choisie sert aussi ici : Windows lit les langues installées sur le PC
+(ici le français et l'anglais) ; pour une autre, ou en Automatique, il prend la langue de Windows.
+
 ## Bon à savoir
 
 - La première ouverture prend un instant : l'exe pose ses outils dans `%LOCALAPPDATA%\Transcribe Everything`
@@ -50,8 +65,8 @@ précis « le chat dort sur le canapé ».
 
 ```powershell
 pwsh -File preparer-modele.ps1          # une fois : télécharge le modèle small (190 Mo) dans modeles\, empreinte vérifiée
-dotnet test tests                       # 51 tests, dont 7 en vrai : ffmpeg, whisper.cpp et un téléchargement local
-..\..\outils\construire.ps1 . -Nom TranscribeEverything -Version 1.0.0   # l'exe dans ..\..\sorties\TranscribeEverything\app
+dotnet test tests                       # 66 tests, dont 11 en vrai : ffmpeg, whisper.cpp, la lecture de Windows, un téléchargement local
+..\..\outils\construire.ps1 . -Nom TranscribeEverything -Version 1.1.0   # l'exe dans ..\..\sorties\TranscribeEverything\app
 pwsh -File creer-icone.ps1 [-Signe lunettes|oreille] [-Apercu apercu.png]   # redessine icone.ico
 ```
 
@@ -59,6 +74,8 @@ pwsh -File creer-icone.ps1 [-Signe lunettes|oreille] [-Apercu apercu.png]   # re
   de ffmpeg, les deux modèles et leurs empreintes. `Moteur.cs` : ffmpeg, Whisper.net, le téléchargement vérifié du
   modèle très précis. Aucun des deux ne connaît la fenêtre, d'où les tests. La parole des tests vient de la voix de
   synthèse française de Windows (`System.Speech`), et le téléchargement s'essaie contre un petit serveur local.
+- `Scan.cs` : la lecture des images et des PDF (OCR de Windows), et la remise en page des lignes lues. Ses tests lisent
+  pour de vrai une image dessinée par WPF et un PDF de deux pages écrit à la main.
 - `Outils.cs` + `Charge\` : ffmpeg (pris chez Download Everything, `%LOCALAPPDATA%\Download Everything`), les quatre
   bibliothèques de whisper.cpp (paquet `Whisper.net.Runtime`) et le modèle small sont embarqués à la compilation, et
   déposés au premier lancement dans `%LOCALAPPDATA%\Transcribe Everything` (`runtimes\win-x64\` pour whisper.cpp).
@@ -80,6 +97,11 @@ pwsh -File creer-icone.ps1 [-Signe lunettes|oreille] [-Apercu apercu.png]   # re
 - **Le logo** : des lunettes (une monture blanche, les verres en ambre), qui restent lisibles en 16 pixels. L'oreille,
   l'autre idée, est gardée dans `creer-icone.ps1 -Signe oreille` : en petit, elle ressemble à un point d'interrogation.
   Aperçus des deux dans `captures\`.
+- **Scan entre dans Transcribe** (1.1.0, demande de Dorian : « c'est un scan to transcribe ») plutôt que de devenir un
+  outil à part : même liste, même bouton, même texte à côté de l'original. La lecture est celle de Windows
+  (`Windows.Media.Ocr`) et les PDF sont dessinés par `Windows.Data.Pdf` à 300 points par pouce : rien à télécharger,
+  l'exe ne prend que 6 Mo (les liaisons vers Windows, d'où la cible `net10.0-windows10.0.19041.0`). Tesseract ou
+  PaddleOCR liraient un peu mieux l'écriture difficile, mais ajouteraient des dizaines de Mo de modèles par langue.
 
 ## Licence
 

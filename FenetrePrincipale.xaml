@@ -245,8 +245,8 @@
                     <Border x:Name="ZoneVide" Height="112" Background="{StaticResource Champ}" BorderBrush="{StaticResource Contour}"
                             BorderThickness="1" CornerRadius="{StaticResource Rayon}">
                         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                            <TextBlock Text="Glissez ici une vidéo, un vocal ou l'enregistrement d'une réunion" HorizontalAlignment="Center"/>
-                            <TextBlock Text="MP4, MKV, MOV, MP3, M4A, WAV, vocaux WhatsApp… tout ce qui contient de la parole."
+                            <TextBlock Text="Glissez ici une vidéo, un vocal, une réunion… ou une photo, un PDF scanné" HorizontalAlignment="Center"/>
+                            <TextBlock Text="La parole des vidéos et des sons, le texte des images et des PDF (Scan)."
                                        Foreground="{StaticResource TexteDoux}" FontSize="12.5" Margin="0,6,0,0" HorizontalAlignment="Center"/>
                             <TextBlock Text="Tout se passe sur ce PC : rien ne part sur Internet."
                                        Foreground="{StaticResource TexteDoux}" FontSize="12.5" Margin="0,2,0,0" HorizontalAlignment="Center"/>
@@ -461,7 +461,7 @@
             <Button x:Name="BoutonJournal" Style="{StaticResource BoutonTexte}" Foreground="{StaticResource TexteDoux}"
                     Content="_Journal" Click="BasculerLeJournal"/>
             <TextBlock Grid.Column="2" Margin="0,0,12,0" VerticalAlignment="Center" Foreground="{StaticResource TexteEtiquette}" FontSize="12"
-                       Text="Reconnaissance vocale whisper.cpp, sur ce PC · texte .txt · sous-titres .srt, .vtt"/>
+                       Text="Parole : whisper.cpp · Scan : lecture de Windows · sur ce PC · .txt, .srt, .vtt"/>
         </Grid>
 
     </StackPanel>
