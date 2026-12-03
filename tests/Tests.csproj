@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Tests du moteur (Transcription.cs et Moteur.cs, liés tels quels), avec le vrai ffmpeg du poste, le vrai
+       whisper.cpp et le modèle de modeles\ (preparer-modele.ps1). La voix de synthèse de Windows fournit la parole.
+       Lancer : dotnet test tests -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Transcription.cs" Link="Transcription.cs" />
+    <Compile Include="..\Moteur.cs" Link="Moteur.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <PackageReference Include="Whisper.net" Version="1.9.1" />
+    <!-- Ici les bibliothèques de whisper.cpp sont copiées à côté des tests, dans runtimes\win-x64. -->
+    <PackageReference Include="Whisper.net.Runtime" Version="1.9.1" />
+    <PackageReference Include="System.Speech" Version="10.0.0" />
+  </ItemGroup>
+
+</Project>

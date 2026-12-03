@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Assemblage sans code. Il transporte en ressources ce que l'appli dépose dans le profil au premier lancement :
+       ffmpeg (pris là où Download Everything a déposé le sien), les bibliothèques de whisper.cpp (paquet
+       Whisper.net.Runtime, préfixées « natif/ ») et le modèle de reconnaissance (modeles\, voir preparer-modele.ps1).
+       Autre emplacement pour ffmpeg : dotnet publish -p:DossierFfmpeg="..." -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>TranscribeEverything.Charge</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DebugType>none</DebugType>
+    <DossierFfmpeg Condition="'$(DossierFfmpeg)' == ''">$(LOCALAPPDATA)\Download Everything</DossierFfmpeg>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Seulement pour connaître son dossier ($(PkgWhisper_net_Runtime)) : rien n'en est compilé ni copié. -->
+    <PackageReference Include="Whisper.net.Runtime" Version="1.9.1" ExcludeAssets="all" GeneratePathProperty="true" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="$(DossierFfmpeg)\ffmpeg.ex*;$(DossierFfmpeg)\*.dll;$(DossierFfmpeg)\LICENCE-ffmpeg.tx*"
+                      LogicalName="%(Filename)%(Extension)" WithCulture="false" />
+    <EmbeddedResource Include="$(PkgWhisper_net_Runtime)\build\win-x64\*.dll" LogicalName="natif/%(Filename)%(Extension)" WithCulture="false" />
+    <EmbeddedResource Include="..\modeles\ggml-small-q5_1.bin" LogicalName="ggml-small-q5_1.bin" WithCulture="false" />
+  </ItemGroup>
+
+</Project>
